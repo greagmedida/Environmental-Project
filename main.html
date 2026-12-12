@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Earthquakes and Earth's Spheres</title>
+<style>
+  :root {
+    --bg: #0f1b2d; --card: #18294a; --text: #e8eef9; --muted: #a9b8d6;
+    --accent: #f4a259; --long: #5bc0be;
+    --geo: #b5835a; --hydro: #3a86ff; --cryo: #a8dadc; --atmo: #ced4da; --bio: #70e000;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  #progress { position: fixed; top: 0; left: 0; height: 4px; width: 0; background: var(--accent); z-index: 20; }
+  header { padding: 3rem 1.5rem 2rem; text-align: center; background: linear-gradient(135deg, #1b2f52, #0f1b2d); }
+  header h1 { margin: 0 0 .5rem; font-size: 2.4rem; }
+  header p { color: var(--muted); max-width: 700px; margin: 0 auto; }
+  nav { position: sticky; top: 4px; z-index: 10; background: #0b1526; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; padding: .75rem; }
+  nav a { color: var(--text); text-decoration: none; padding: .4rem .9rem; border-radius: 999px; background: var(--card); font-size: .9rem; }
+  nav a:hover { background: var(--accent); color: #0b1526; }
+  section { max-width: 960px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+  h2 { font-size: 1.8rem; border-bottom: 2px solid var(--accent); padding-bottom: .3rem; }
+  .card { background: var(--card); border-radius: 14px; padding: 1.5rem; margin-top: 1rem; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+  .blank { color: var(--muted); font-style: italic; }
+  .toggle { display: inline-flex; border-radius: 999px; overflow: hidden; border: 2px solid var(--accent); }
+  .toggle button { background: transparent; color: var(--text); border: 0; padding: .5rem 1.1rem; cursor: pointer; font-size: .95rem; }
+  .toggle button.active { background: var(--accent); color: #0b1526; font-weight: bold; }
+  button.action { background: var(--accent); color: #0b1526; border: 0; border-radius: 8px; padding: .5rem 1rem; cursor: pointer; font-weight: bold; }
+
+  /* Spheres */
+  .sphere-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; margin-top: 1rem; }
+  .sphere-btn { border: 3px solid transparent; border-radius: 12px; padding: 1rem; cursor: pointer; color: #0b1526; font-weight: bold; text-align: center; transition: transform .2s; }
+  .sphere-btn:hover { transform: translateY(-3px); }
+  .sphere-btn.active { border-color: #fff; transform: scale(1.04); }
+  .geo { background: var(--geo); } .hydro { background: var(--hydro); color: #fff !important; }
+  .cryo { background: var(--cryo); } .atmo { background: var(--atmo); } .bio { background: var(--bio); }
+
+  /* Timeline slider */
+  input[type=range] { width: 100%; accent-color: var(--accent); margin: .5rem 0; }
+  .stage-label { font-weight: bold; color: var(--accent); font-size: 1.2rem; }
+
+  /* Cause and effect */
+  .causes { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+  .cause-btn { background: #2c4370; color: var(--text); border: 2px solid transparent; border-radius: 8px; padding: .6rem 1rem; cursor: pointer; font-size: .95rem; }
+  .cause-btn:hover { border-color: var(--muted); }
+  .cause-btn.active { border-color: var(--accent); }
+  .chain { list-style: none; padding: 0; margin: 1rem 0 0; }
+  .chain li { padding: .7rem .9rem; margin-bottom: .6rem; border-radius: 8px; background: #22365e; display: flex; align-items: center; gap: .8rem; opacity: 0; transform: translateX(-12px); transition: opacity .4s, transform .4s; }
+  .chain li.show { opacity: 1; transform: none; }
+  .tag { font-size: .75rem; font-weight: bold; padding: .2rem .5rem; border-radius: 6px; color: #0b1526; min-width: 100px; text-align: center; }
+
+  /* Intro page */
+  .intro { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem 1.5rem; background: linear-gradient(135deg, #1b2f52, #0f1b2d); }
+  .intro .label { color: var(--accent); letter-spacing: .15em; text-transform: uppercase; font-size: .9rem; }
+  .intro h1 { font-size: 3rem; margin: .5rem 0; line-height: 1.2; }
+  .intro .byline { color: var(--muted); font-size: 1.1rem; }
+  .meme-box { border: 2px dashed var(--muted); border-radius: 12px; width: min(420px, 90%); height: 260px; display: flex; align-items: center; justify-content: center; margin: 1.5rem 0; color: var(--muted); }
+  .scroll-link { color: var(--accent); text-decoration: none; font-weight: bold; margin-top: 1.5rem; animation: bounce 2s infinite; }
+  @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+
+  /* Lists and text */
+  ul.facts li, ol.refs li { margin-bottom: .5rem; }
+  .counter { color: var(--muted); font-size: .9rem; margin-top: .6rem; }
+  .placeholder { border: 2px dashed var(--muted); border-radius: 12px; padding: 2rem; text-align: center; color: var(--muted); margin-top: 1rem; }
+  footer { text-align: center; color: var(--muted); padding: 2rem; font-size: .85rem; }
+</style>
+</head>
+<body>
+
+<!-- INTRO PAGE -->
+<section class="intro" id="intro">
+  <div class="label">Environmental Class Final Project</div>
+  <h1>Earthquakes and Earth's Spheres</h1>
+  <div class="byline">Daniel Salcedo, 3rd Period</div>
+
+  <!-- MEME: add your image with <img src="images/your-meme.jpg" alt="Describe the meme"> -->
+  <img src="meme.png.png" alt="Meme: how it feels to walk into class to learn about the environment" style="max-width:100%; width:min(480px, 90%); border-radius:12px; margin:1.5rem 0;">
+
+  <a class="scroll-link" href="#site">↓ Scroll down</a>
+</section>
+
+<div id="progress"></div>
+
+<main id="site">
+
+<header>
+  <h1>Earthquakes and Earth's Spheres</h1>
+  <p>How a single natural event sends ripples through the geosphere, hydrosphere, cryosphere, atmosphere, and biosphere.</p>
+</header>
+
+<nav>
+  <a href="#facts">Key Facts</a>
+  <a href="#spheres">Spheres</a>
+  <a href="#timeline">Timeline</a>
+  <a href="#cause-effect">Cause and Effect</a>
+  <a href="#media">Media</a>
+  <a href="#documentation">Design and Sources</a>
+</nav>
+
+<!-- KEY FACTS -->
+<section id="facts">
+  <h2>Key Facts</h2>
+  <div class="card">
+    <ul class="facts" id="facts-list"></ul>
+  </div>
+</section>
+
+<!-- SPHERES -->
+<section id="spheres">
+  <h2>Explore the Five Spheres</h2>
+  <p>Click a sphere, then switch between short-term and long-term effects.</p>
+
+  <div class="toggle" id="sphere-toggle">
+    <button data-mode="short" class="active">Short-term</button>
+    <button data-mode="long">Long-term</button>
+  </div>
+
+  <div class="sphere-buttons" id="sphere-buttons"></div>
+
+  <div class="card">
+    <h3 id="sphere-title">Select a sphere</h3>
+    <p id="sphere-body"></p>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section id="timeline">
+  <h2>Timeline: Right After vs. Years Later</h2>
+  <p>Drag the slider to move through time after the earthquake.</p>
+
+  <div class="card">
+    <div class="stage-label" id="stage-label">Seconds</div>
+    <input type="range" id="tl-slider" min="0" max="6" value="0">
+    <p id="tl-text"></p>
+  </div>
+</section>
+
+<!-- CAUSE AND EFFECT -->
+<section id="cause-effect">
+  <h2>Cause and Effect</h2>
+  <p>Pick an earthquake effect and watch it spread from one sphere to the next.</p>
+
+  <div class="causes" id="causes"></div>
+
+  <div class="card">
+    <h3 id="chain-title">Select a cause</h3>
+    <ul class="chain" id="chain"></ul>
+  </div>
+</section>
+
+<!-- MEDIA -->
+<section id="media">
+  <h2>Videos, Images, and Data</h2>
+  <div class="placeholder">
+    <iframe width="560" height="315" src="https://www.youtube.com/embed/17kBVfGjI8c?si=WndUX2XocTxairfY" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+  </div>
+  <div class="placeholder">
+    <strong>Image or photo</strong><br>
+    Use: &lt;img src="images/your-photo.jpg" alt="Describe the image"&gt;
+  </div>
+  <div class="placeholder">
+    <strong>Data visualization</strong><br>
+    Add a chart here and cite its source underneath.
+  </div>
+</section>
+
+<!-- DOCUMENTATION -->
+<section id="documentation">
+  <h2>Design Choices and Sources</h2>
+  <div class="card">
+    <div id="doc-text"></div>
+    <div class="counter" id="doc-count"></div>
+    <h3>References</h3>
+    <ol class="refs" id="refs-list"></ol>
+  </div>
+</section>
+
+</main>
+
+<footer>Created for my Earth's Spheres project.</footer>
+
+<script>
+  // =====================================================
+  // YOUR WORDS GO HERE
+  // Type your own text inside the quotes. Leave "" blank
+  // and the page will show the prompt in grey instead.
+  // =====================================================
+  const content = {
+    keyFacts: ["A earthqake occurs when undergound rocks suddenly breaks and slips along a fault.",
+      "Most earthquakes happen along the edge of techtonic plates, called plate boundaries.",
+      "Out of all the damage earthquakes cause, ground shaking causes the most damage. Earthquakes can also cause landslides and avalanches."],
+
+    spheres: {
+      geo:   { short: "As the earthquake first hits, shaking breaks rocks and soil underneath. The ground can begin to rupture along the fault, and then landslides and liquefaction can happen within seconds to days.", long: "Years after the earthquake has struck, rocks can remain perminatly shifted along the fault line, ground surfices can perminatly rise and sink, and major quakes can sligtly alter earths rotation speed."},
+      hydro: { short: "Right when the quake first hits, water can surge, drop, muddy up or even cutout completely. Some water mains or pulled joints may snap due to liquifcation.", long: "Years after the earthquake has damaged the surface, underneath the surface it can reshape underground aquifers, change rivers course, saltwater can enter aquifers, and perminatly shift coastal boundaries." },
+      cryo:  { short: "Seconds after the quake begins, the shaking causes immedate physical collapsion, rapid ice fracturing and sudden flooding across the cryosphere.", long: "Years after the earthquake hits, the cryosphere still faces structural weakening, altered melt rates and lasting changes to glacial landscapes." },
+      atmo:  { short: "Mintes after the earthquake hits, the shaking ground pushes on the air above it, creating presesued waves and then sound. Duing all of this, dust and trapped is kicked up into the atmosphere.", long: "While earthquakes cannot effect the atmoshphere for a long time, it can still leave lingering local air pollution and minor, measurable shift in the Earth's rotation." },
+      bio:   { short: "Immediately when the earthquakes tricks, animals and the habitat face sudden physical danger, habitat damage and distruped access to their water and shelter", long: "Over the years, an earthquake can reshape habitats, alter soil and different water systems, and shift and indanger the food webs in some ways that can take up to years or decadses to fix." }
+    },
+
+    // One entry per stage on the timeline slider (Seconds ... Years)
+    timeline: ["In the first couple of seconds, a fault slips underground, seismic waves begin to race upward, and then you suddenly feel a quick initial jolt or start to hear a low rumbling before the real shaking hits.", "In the minutes following this is when the fear begins, stored unground energy breaks free and procesed to send seismic waves racing upward, and then shaking begins usually only lasting for a couple seconds to minutes.", "Even after the Earthquake has finished, you can still expect aftershocks to happen. Utility and communitcation become distrupted, the roads are damamged and building destroyed and emergency response will arive.", "Even after days have passed, the ground continues to adjust with the aftershock while communities deal with the damaged infrastructure, disrupted daily life and utility hazards.", "As weeks pass, the ground continues to adjust while communities begin to repair damage and rebuild routines. But even after weeks, aftershocks can still happen, though they are less common.", "As months have passed, communities still continue repairs on roads and buildings with lingering stress, tyring to return to their regualr rutine. The damamge does not stop at the ground breaking, many houses that were damaged take months to rebuild as they become unsafe to live in.", "Even after years of the earthquake has shuck the earth, the ground continues to adjust and the landscape stays changed. But in the hardship, communities come together to collectivly fix and work through long term recovery."],
+
+    // Each cause has 3 steps, in the order listed in causeSpheres below
+    causes: [
+      ["A fault rupture begins in the Geosphere, and seismic waves shake the crust.", "As this begins to happen, waves and displacment is caused, creating tsunamis.", "Flooding, tsunamis, and strong shaking can injure people, animals, plants and habitats."],
+      ["As the Earthquake happends, a landslide can occure. Gravity pulls loose soil, mud and rocks down a slope.", "The sliding dirt and rocks from the landslide can dam up creeks, rivers and lakes.", "From this, plants, soil organisms and animals homes can be covered or sweapt away. Sad :("],
+      ["When the earthquake hits, pressurized natural gas escapes from ruptured underground pipes.", "The escaping gas rises into the air above the ground.", "The people, pets, and wildlife face risk from fires or low oxygen."],
+      ["Cracked or a breach from the earthquake let stored water rush downstream.", "The fast moving water can rip soil, rocks and sediment from riverbanks and riverbeds.", "Flooding can begin and wash away or bury plants, nests or animals."]
+    ],
+
+    documentation: "In my research, I chose earthquakes as my natural phenomenon because they interested me the most. A phenomenon that violently shakes the ground and breaks the earth as we know it seems too dangerous. So I wanted to investigate. This website will help people better understand what earthquakes truly are, how different spheres connect during an earthquake, and the short- and long-term effects that come with it. I decided to make my own index.html website instead of using a Google site, as it would give me more liberty in what I can do. I can create and make things look nicer if I create my website from scratch rather than only using the template that Google Sites gives you. My site has a distinct color code that I picked, having each color match with one another. Functionally, it gives the user a more interactive and fun experience while also explaining the effects that earthquakes have. I decided to have a sphere explorer rather than a simple list, as it would be twice as interactive and it would make the site feel smoother and cleaner. For my timeline, I decided to have a slider instead of a simple list, as that would better help the user understand and visualise what each different part does at each different time, like what happens in a second, minute, hour, and so forth. A reason I built the cause-and-effect chain the way I did was to help, again, help the user visualise and connect how each different sphere connects, and it helps draw in the user. Looking at my sources, I was able to gather a lot of data to help me write and design my website. For example, my first source taught me how exactly earthquakes work and happen, and that gave me a better insight and understanding to be able to write out my document. During my research, I found out a lot of interesting details and facts, like certain earthquakes can cause tsunamis. I have believed before that tsunamis were their own distinct event. But they can be related to earthquakes at certain times. While creating this project, I ran into multiple problems. One was the difficulty of it. I had not pictured this project to be as difficult as it was, but I am glad it ended up being so, as it gave me a challenge. In the end, what I would like people to take away from my project is to be able to learn more about natural effects in a fun, interactive, and interesting way!",
+    references: ["https://www.mtu.edu/geo/community/seismology/learn/earthquake-cause/", "https://www.usgs.gov/faqs/how-does-earthquake-affect-groundwater-levels-and-water-quality-wells", "https://pmc.ncbi.nlm.nih.gov/articles/PMC13598256/"]
+  };
+
+  // =====================================================
+  // PROMPTS shown in grey when a box above is still blank.
+  // You can change these questions to fit your own thinking.
+  // =====================================================
+  const prompts = {
+    keyFacts: [
+      "A earthqake occurs when undergound rocks suddenly breaks and slips along a fault.",
+      "Most earthquakes happen along the edge of techtonic plates, called plate boundaries.",
+      "Out of all the damage earthquakes cause, ground shaking causes the most damage. Earthquakes can also cause landslides and avalanches."
+    ],
+    spheres: {
+      geo:   { short: "", long: "" },
+      hydro: { short: "", long: "" },
+      cryo:  { short: "", long: "" },
+      atmo:  { short: "", long: "" },
+      bio:   { short: "", long: "" }
+    },
+    causeSteps: [
+      "What happens in this sphere?",
+      "What happens in this sphere next?",
+      "What is the final effect here?"
+    ],
+    timeline: "What happens at this stage?",
+    documentation: "Write your 500 to 750 word explanation of your design choices and sources.",
+    reference: "Add a source in your teacher's citation format."
+  };
+
+  // ---------- Structure (facts about the layout, not content) ----------
+  const sphereList = [
+    { id: "geo", name: "Geosphere", cls: "geo" },
+    { id: "hydro", name: "Hydrosphere", cls: "hydro" },
+    { id: "cryo", name: "Cryosphere", cls: "cryo" },
+    { id: "atmo", name: "Atmosphere", cls: "atmo" },
+    { id: "bio", name: "Biosphere", cls: "bio" }
+  ];
+  const causeNames = ["Fault rupture", "Landslide", "Broken gas line", "Damaged dam"];
+  const causeSpheres = [
+    ["geo", "hydro", "bio"],
+    ["geo", "hydro", "bio"],
+    ["geo", "atmo", "bio"],
+    ["hydro", "geo", "bio"]
+  ];
+  const stages = ["Seconds", "Minutes", "Hours", "Days", "Weeks", "Months", "Years"];
+
+  // ---------- Helpers ----------
+  function fill(el, text, prompt) {
+    el.innerHTML = "";
+    if (text && text.trim()) {
+      el.textContent = text;
+    } else {
+      const span = document.createElement("span");
+      span.className = "blank";
+      span.textContent = " " + prompt;
+      el.appendChild(span);
+    }
+  }
+  const sphereById = id => sphereList.find(s => s.id === id);
+
+  // ---------- Key facts ----------
+  const factsList = document.getElementById("facts-list");
+  content.keyFacts.forEach((text, i) => {
+    const li = document.createElement("li");
+    fill(li, text, prompts.keyFacts[i]);
+    factsList.appendChild(li);
+  });
+
+  // ---------- Spheres ----------
+  let currentSphere = "geo";
+  let currentMode = "short";
+
+  const sphereButtons = document.getElementById("sphere-buttons");
+  sphereList.forEach(s => {
+    const btn = document.createElement("div");
+    btn.className = "sphere-btn " + s.cls;
+    btn.dataset.id = s.id;
+    btn.textContent = s.name;
+    btn.onclick = () => { currentSphere = s.id; renderSphere(); };
+    sphereButtons.appendChild(btn);
+  });
+
+  function renderSphere() {
+    const s = sphereById(currentSphere);
+    document.querySelectorAll(".sphere-btn").forEach(b => b.classList.toggle("active", b.dataset.id === currentSphere));
+    document.getElementById("sphere-title").textContent =
+      s.name + (currentMode === "short" ? " · Short-term" : " · Long-term");
+    fill(document.getElementById("sphere-body"), content.spheres[s.id][currentMode], prompts.spheres[s.id][currentMode]);
+  }
+
+  document.querySelectorAll("#sphere-toggle button").forEach(b => {
+    b.onclick = () => {
+      currentMode = b.dataset.mode;
+      document.querySelectorAll("#sphere-toggle button").forEach(x => x.classList.toggle("active", x === b));
+      renderSphere();
+    };
+  });
+  renderSphere();
+
+  // ---------- Timeline ----------
+  const slider = document.getElementById("tl-slider");
+  function renderTimeline(i) {
+    document.getElementById("stage-label").textContent = stages[i];
+    fill(document.getElementById("tl-text"), content.timeline[i], prompts.timeline);
+  }
+  slider.oninput = () => renderTimeline(Number(slider.value));
+  renderTimeline(0);
+
+  // ---------- Cause and effect ----------
+  const causesEl = document.getElementById("causes");
+  causeNames.forEach((name, i) => {
+    const btn = document.createElement("button");
+    btn.className = "cause-btn";
+    btn.textContent = name;
+    btn.onclick = () => showChain(i);
+    causesEl.appendChild(btn);
+  });
+
+  function showChain(i) {
+    document.querySelectorAll(".cause-btn").forEach((b, j) => b.classList.toggle("active", j === i));
+    document.getElementById("chain-title").textContent = "Effect chain: " + causeNames[i];
+    const ul = document.getElementById("chain");
+    ul.innerHTML = "";
+    causeSpheres[i].forEach((sid, j) => {
+      const s = sphereById(sid);
+      const li = document.createElement("li");
+      const tag = document.createElement("span");
+      tag.className = "tag " + s.cls;
+      tag.textContent = s.name;
+      const text = document.createElement("span");
+      fill(text, content.causes[i][j], prompts.causeSteps[j]);
+      li.appendChild(tag);
+      li.appendChild(text);
+      ul.appendChild(li);
+      // Reveal each step one after another for an animated chain
+      setTimeout(() => li.classList.add("show"), j * 600 + 50);
+    });
+  }
+
+  // ---------- Documentation with word counter ----------
+  fill(document.getElementById("doc-text"), content.documentation, prompts.documentation);
+  const words = content.documentation.trim() ? content.documentation.trim().split(/\s+/).length : 0;
+
+  const refsList = document.getElementById("refs-list");
+  content.references.forEach(text => {
+    const li = document.createElement("li");
+    fill(li, text, prompts.reference);
+    refsList.appendChild(li);
+  });
+
+  // ---------- Scroll progress bar ----------
+  window.addEventListener("scroll", () => {
+    const h = document.documentElement;
+    const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+    document.getElementById("progress").style.width = pct + "%";
+  });
+</script>
+</body>
+</html>
